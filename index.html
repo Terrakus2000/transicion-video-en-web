@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elevate — Premium Scroll Experience</title>
+<meta name="description" content="Experience the next generation of interactive storytelling. A premium scroll-driven visual journey.">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #111; color: #fff; font-family: sans-serif; }
+#scroll-section { height: 500vh; position: relative; }
+#sticky-wrap { position: sticky; top: 0; width: 100%; height: 100vh; overflow: hidden; }
+#frame-canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+
+<div id="scroll-section">
+  <div id="sticky-wrap">
+    <canvas id="frame-canvas"></canvas>
+  </div>
+</div>
+
+<script>
+(function() {
+  var canvas = document.getElementById('frame-canvas');
+  var ctx = canvas.getContext('2d');
+  var section = document.getElementById('scroll-section');
+  var images = [];
+  var total = 0;
+  var loaded = 0;
+  var lastIdx = -1;
+
+  function resize() {
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (lastIdx >= 0 && images[lastIdx]) draw(images[lastIdx]);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  fetch('frames.json').then(function(r) { return r.json(); }).then(function(m) {
+    total = m.totalFrames;
+    images = new Array(total);
+
+    for (var i = 0; i < total; i++) {
+      (function(idx, src) {
+        var img = new Image();
+        img.onload = function() {
+          images[idx] = img;
+          loaded++;
+          if (idx === 0) { draw(img); lastIdx = 0; }
+        };
+        img.src = src;
+      })(i, m.frames[i]);
+    }
+  });
+
+  window.addEventListener('scroll', function() {
+    requestAnimationFrame(function() {
+      var rect = section.getBoundingClientRect();
+      var scrolled = -rect.top;
+      var range = section.offsetHeight - window.innerHeight;
+      if (range <= 0) return;
+
+      var progress = Math.max(0, Math.min(1, scrolled / range));
+      var idx = Math.min(Math.floor(progress * total), total - 1);
+
+      if (idx !== lastIdx && images[idx]) {
+        draw(images[idx]);
+        lastIdx = idx;
+      }
+    });
+  }, { passive: true });
+
+  function draw(img) {
+    var w = canvas.width / (window.devicePixelRatio || 1);
+    var h = canvas.height / (window.devicePixelRatio || 1);
+    var scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    var sw = w / scale, sh = h / scale;
+    var sx = (img.naturalWidth - sw) / 2, sy = (img.naturalHeight - sh) / 2;
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+  }
+})();
+</script>
+</body>
+</html>

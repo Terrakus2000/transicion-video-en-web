@@ -1,0 +1,12 @@
+{
+  "name": "scroll-driven-landing",
+  "version": "1.0.0",
+  "description": "Premium landing page with scroll-driven video frame animation",
+  "scripts": {
+    "extract": "bash scripts/extract-frames.sh",
+    "manifest": "node scripts/generate-manifest.js",
+    "build": "npm run extract && npm run manifest",
+    "dev": "npx -y serve@latest ."
+  },
+  "private": true
+}
